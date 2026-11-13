@@ -1,7 +1,26 @@
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 
-export default function FeedbackPanel({ busy, onFeedback, onApprove, disabled = false }) {
+export default function FeedbackPanel({ busy, onFeedback, onApprove, disabled = false, reviewKey }) {
+  return <ReviewForm key={reviewKey} busy={busy} onFeedback={onFeedback} onApprove={onApprove} disabled={disabled} />;
+}
+
+function ReviewForm({ busy, onFeedback, onApprove, disabled }) {
   const [feedback, setFeedback] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const submitting = useRef(false);
+  const inputId = useId();
+
+  async function submit(action) {
+    if (submitting.current || busy || disabled) return;
+    submitting.current = true;
+    setPending(true);
+    setError("");
+    try { await action(); }
+    catch (e) { setError(e.message || "Unable to submit review. Please retry."); }
+    finally { submitting.current = false; setPending(false); }
+  }
+  busy = busy || pending;
 
   async function submitFeedback() {
     if (!feedback.trim()) return;
@@ -16,14 +35,15 @@ export default function FeedbackPanel({ busy, onFeedback, onApprove, disabled = 
         <div>
           <h3>Human-in-the-loop (HITL)</h3>
           <p>You can request adjustments or proceed with the current output.</p>
-          {/* <h3>Revisão humana (HITL)</h3>
-          <p>Você pode solicitar ajustes ou seguir com a saída atual.</p> */}
+          
         </div>
       </div>
-      <label htmlFor="feedback">Review instructions</label>
-      {/* <label htmlFor="feedback">Instruções de revisão</label> */}
+      {error && <div role="alert" className="alert alert-error">{error}</div>}
+      <label htmlFor={inputId}>Review instructions</label>
+      
       <textarea
-        id="feedback"
+        id={inputId}
+        maxLength={20000}
         value={feedback}
         onChange={(event) => setFeedback(event.target.value)}
         // placeholder="Ex.: corrija os nomes das propriedades, preserve estas entidades..."
@@ -35,25 +55,23 @@ export default function FeedbackPanel({ busy, onFeedback, onApprove, disabled = 
         <button
           type="button"
           className="button button-secondary"
-          onClick={submitFeedback}
+          onClick={() => submit(submitFeedback)}
           disabled={busy || disabled || !feedback.trim()}
         >
           {busy ? "Sending..." : "Send feedback"}
-          {/* {busy ? "Enviando..." : "Enviar feedback"} */}
+          
         </button>
         <button
           type="button"
           className="button button-primary"
-          onClick={onApprove}
+          onClick={() => submit(onApprove)}
           disabled={busy || disabled}
         >
           Proceed without changes <span aria-hidden="true">→</span>
-          {/* Avançar sem alterações <span aria-hidden="true">→</span> */}
+          
         </button>
       </div>
-      {/* <p className="helper-text">
-        O feedback é registrado separadamente da aprovação. Para que ele regenere a saída automaticamente, conecte o endpoint real de revisão do seu FastAPI.
-      </p> */}
+      
     </section>
   );
 }

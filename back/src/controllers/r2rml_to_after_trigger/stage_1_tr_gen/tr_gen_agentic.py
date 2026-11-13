@@ -66,7 +66,8 @@ transformation_rule_validation_agent = Agent(
    ),
    knowledge_sources=[knowledge_stage_1],
    verbose=True,
-   memory=False
+   memory=False,
+   llm=gpt_6_luna_openai,
 )
 
 
@@ -132,7 +133,7 @@ f"{get_prompt_of_a_pydantic_model(EntityPreservationRow)}\n\n"
    agent=transformation_rule_generation_agent
 )
 
-
+#inputs.extracted_metadata
 task_entity_preservation_analysis_hitl = Task(
    description=(
 "Verifies whether the R2RML mappings, in <Extracted Metadada> input, satisfy the assumptions required by "
@@ -142,7 +143,7 @@ f"{get_prompt_of_a_pydantic_model(EntityPreservationRow)}\n\n"
 "Important Requirements:\n"
 "- If the relational schema does not present 'PRIMARY KEY', consider the data type SERIAL as the primary key and UUID as the unique key.\n"
 "Inputs: "
-"<Extracted Metadada>{inputs.extracted_metadata}</Extracted Metadada>\n"
+"<Extracted Metadada>{extracted_metadata}</Extracted Metadada>\n"
 ),
    expected_output=(
       "Entity-preservation report with the title 'Entity-Preservation Analisys', besides the following columns:"
@@ -316,7 +317,8 @@ transformation_rules_team_task_2 = Crew(
 
 transformation_rules_team_task_3 = Crew(
    agents=[
-      transformation_rule_generation_agent
+      transformation_rule_generation_agent,
+      transformation_rule_validation_agent
    ],
    tasks=[
       task_transformation_rule_generation,

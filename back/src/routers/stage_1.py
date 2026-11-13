@@ -1,33 +1,21 @@
-from fastapi import APIRouter
-from pathlib import Path
-import os
-import shutil
-from fastapi import FastAPI, UploadFile, File, HTTPException
+import logging
+from fastapi import APIRouter, UploadFile, File, HTTPException
 from pydantic import BaseModel
-from ..controllers.r2rml_to_after_trigger.stage_1_tr_gen import tr_gen_controller
 from src.constants import TAG_R2RML_TO_TR
-
-# https://docs.copilotkit.ai/react-spa/crewai-crews/human-in-the-loop/flow
-
-router  = APIRouter(
-   prefix="/r2rml-to-tr",
-   tags=[TAG_R2RML_TO_TR],
-   responses={404: {"description": "Not Found!"}}
-)
+from src.hitl.session_store import ReviewError
+from src.hitl.workflow import store, engine, operation, ReviewRequest
+from ..controllers.r2rml_to_after_trigger.stage_1_tr_gen import tr_gen_controller
+router = APIRouter(prefix='/r2rml-to-tr', tags=[TAG_R2RML_TO_TR])
 
 @router.get("/metadata-extraction/", 
             description="Route to extract R2RML metadata.")
 async def extract_metadata():  
    return await tr_gen_controller.extract_metadata("a_r2rml.ttl", "a_schema.sql")
 
-
-
 @router.get("/entitiy-preservation-analysis/", 
             description="Route to analyzes entity-preservation from extracted metadata.")
 async def analyzes_entity_preservation():  
    return await tr_gen_controller.analyzes_entity_preservation()
-
-
 
 @router.get("/tr-gen/", 
             description="Route to convert R2RML mapping to transformation r ules.")
@@ -35,67 +23,69 @@ async def generates_transformation_rules():
    return await tr_gen_controller.generates_transformation_rules()
 
 
-
-@router.get("/hitl/", 
-            description="Human-in-the-loop.")
-async def Human_in_the_loop():  
-   return await tr_gen_controller.analyzes_entity_preservation()
-
-TEMP_DIR = Path("../temp")
-TEMP_DIR.mkdir(parents=True, exist_ok=True)
+class TaskInput(BaseModel):
+    
+    task1Result: dict | None = None
+    task2Result: dict | None = None
 
 
-@router.post("/metadata-extraction/", 
-            description="Route to extract R2RML metadata.")
-async def metadata_extraction(
-    file1: UploadFile = File(...),
-    file2: UploadFile = File(...)
-):
-   try:
-      # Sanitização simples e salvamento em /temp
-      file1_path = TEMP_DIR / Path(file1.filename).name
-      file2_path = TEMP_DIR / Path(file2.filename).name
-
-      with open(file1_path, "wb") as buffer:
-         shutil.copyfileobj(file1.file, buffer)
-
-      with open(file2_path, "wb") as buffer:
-         shutil.copyfileobj(file2.file, buffer)
-
-        # Execute aqui a lógica de extração usando file1_path e file2_path
-      return await tr_gen_controller.extract_metadata(file1.filename,file2.filename)
-        
-   except Exception as e:
-      raise HTTPException(status_code=500, detail=str(e))
+@router.post('/metadata-extraction/')
+async def metadata_extraction(file1: UploadFile = File(...), file2: UploadFile = File(...)):
+    async def read(upload):
+        content = await upload.read(10 * 1024 * 1024 + 1)
+        if len(content) > 10 * 1024 * 1024:
+            raise HTTPException(413, 'Each file must be no larger than 10 MB.')
+        try:
+            text = content.decode('utf-8-sig')
+        except UnicodeDecodeError as exc:
+            raise HTTPException(422, 'Upload UTF-8 text files.') from exc
+        if not text.strip():
+            raise HTTPException(422, 'Empty file.')
+        return text
+    inputs = {'rdb_schema': await read(file1), 'r2rml_mapping': await read(file2)}
+    session = store.create(inputs)
+    return await operation(session, 'task1', 'run')
 
 
-   
+@router.post('/tasks/{task_id}/review/')
+async def review(task_id: str, data: ReviewRequest):
+    if task_id not in ('task2', 'task3'):
+        raise HTTPException(422, 'This task does not support human review in this stage.')
+    return await operation(data.session_id, task_id, data.action, data.version, data.feedback)
 
 
-
-@router.post("/entitiy-preservation-analysis/", 
-            description="Route to analyzes entity-preservation from extracted metadata.")
-async def analyzes_entity_preservation():  
-   return await tr_gen_controller.analyzes_entity_preservation()
-
-
-class Webhook(BaseModel):
-   humanInputWebhookUrl: str
-class Feedback(BaseModel): 
-   execution_id: str
-   task_id: str
-   human_feedback: str
-   is_approve: bool
-   taskWebhookUrl: str
-   stepWebhookUrl: str
-   crewWebhookUrl: str
-@router.post("/entitiy-preservation-analysis-hitl/", 
-            description="Route to analyzes entity-preservation from extracted metadata.")
-async def analyzes_entity_preservation_hitl(data:Webhook):  
-   return await tr_gen_controller.analyzes_entity_preservation(data)
+@router.get('/hitl/')
+async def human_in_the_loop(session_id: str, task_id: str = 'task2'):
+    try:
+        data = store.get(session_id)
+        return engine.snapshot(data, task_id)
+    except ReviewError as exc:
+        raise HTTPException(exc.status, exc.message) from exc
 
 
-@router.post("/tr-gen/", 
-            description="Route to convert R2RML mapping to transformation r ules.")
-async def generates_transformation_rules():  
-   return await tr_gen_controller.generates_transformation_rules()
+def session_from(result):
+    if not result or not result.get('session_id'):
+        raise HTTPException(422, 'session_id is required. Execute the previous task first.')
+    return result['session_id']
+
+
+@router.post('/entitiy-preservation-analysis/')
+async def analyzes_entity_preservation(data: TaskInput):
+    return await operation(session_from(data.task1Result), 'task2', 'run')
+
+
+@router.post('/entitiy-preservation-analysis-hitl/')
+async def analyzes_entity_preservation_hitl(data: TaskInput):
+    return await analyzes_entity_preservation(data)
+
+
+@router.post('/tr-gen/')
+async def generates_transformation_rules(data: TaskInput):
+    return await operation(session_from(data.task2Result), 'task3', 'run')
+from src.hitl.workflow import RerunRequest
+
+@router.post("/tasks/{task_id}/rerun/")
+async def rerun(task_id: str, data: RerunRequest):
+    if task_id not in ['task1', 'task2', 'task3']:
+        raise HTTPException(422, "Invalid task for this stage.")
+    return await operation(data.session_id, task_id, "rerun", data.version)

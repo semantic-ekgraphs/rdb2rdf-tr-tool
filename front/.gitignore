@@ -8,6 +8,10 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.test-deps/
+__pycache__/
+*.pyc
+back/temp/*.sqlite3*
 dist
 dist-ssr
 *.local

@@ -18,7 +18,7 @@ export default function WorkflowLayout({ stage, executionStage = stage, onNaviga
         </div>
 
         <div className="sidebar-label">WORKFLOW</div>
-        <nav className="steps-nav agent-nav" aria-label="Workflow por agente e task">
+        <nav className="steps-nav agent-nav" aria-label="Workflow by agent and task">
           {agents.map((agent) => {
             const tasks = agent.tasks || [];
             const isCollapsed = Boolean(collapsedAgents[agent.id]);
@@ -30,7 +30,7 @@ export default function WorkflowLayout({ stage, executionStage = stage, onNaviga
                   className="agent-heading"
                   aria-expanded={!isCollapsed}
                   onClick={() => setCollapsedAgents((current) => ({ ...current, [agent.id]: !current[agent.id] }))}
-                  title="Expandir ou recolher tasks deste agente"
+                  title="Expand or collapse agent tasks"
                 >
                   <span className="agent-chevron">{isCollapsed ? "▸" : "▾"}</span>
                   <span className="agent-heading-copy"><strong>{agent.name}</strong><small>{agent.description || `${tasks.length} task(s)`}</small></span>
@@ -54,7 +54,7 @@ export default function WorkflowLayout({ stage, executionStage = stage, onNaviga
                       <span className="step-number">{done ? "✓" : taskStage >= 0 ? taskStage + 1 : "·"}</span>
                       <span className="step-copy">
                         <strong>{task.name}</strong>
-                        {/* <small>{task.description || "Workflow Task"}</small> */}
+                        
                       </span>
                     </button>;
                   })}
@@ -66,7 +66,7 @@ export default function WorkflowLayout({ stage, executionStage = stage, onNaviga
 
         <div className="sidebar-footer">
           <span className={`status-dot ${status === "error" ? "error" : ""}`} />
-          <span>{status === "running" ? "Executando" : status === "error" ? "Erro na execução" : `${allTasks.length} etapas no workflow`}</span>
+          <span>{status === "running" ? "Running" : status === "error" ? "Execution failed" : `${allTasks.length} workflow steps`}</span>
         </div>
       </aside>
 
@@ -74,8 +74,8 @@ export default function WorkflowLayout({ stage, executionStage = stage, onNaviga
         <header className="topbar">
           <div>
             <span className="eyebrow">WORKSPACE </span>
-            {/* <div className="topbar-title">{workflow.title || "Stage 1"}</div> */}
-            <div className="topbar-title">Stage 1</div>
+            
+            <div className="topbar-title">{stage === 0 ? "Upload" : `Stage ${Math.ceil(stage / 3)}`}</div>
           </div>
           <span className="environment-tag"><span />Development environment</span>
         </header>

@@ -5,10 +5,6 @@ from pydantic import BaseModel
 from .routers import qa, rdb2rdf_routes, stage_1, stage_2, stage_3
 from src.constants import TAG_INDEX
 
-from ag_ui_crewai.endpoint import add_crewai_flow_fastapi_endpoint
-from src.hitl.hitl import HumanInTheLoopFlow
-
-
 
 app = FastAPI()
 @app.get("/", tags=[TAG_INDEX], description="Route to Application Home.")
@@ -18,11 +14,6 @@ app.include_router(stage_1.router)
 app.include_router(stage_2.router)
 app.include_router(stage_3.router)
 
-add_crewai_flow_fastapi_endpoint(
-	app=app,
-	flow=HumanInTheLoopFlow(),
-	path="/human_in_the_loop",
-)
 
 origins = [
 	"http://localhost:3002",

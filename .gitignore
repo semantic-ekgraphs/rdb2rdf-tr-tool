@@ -12,11 +12,14 @@ env/
 .env
 .env/
 venv/
+venv2/
+.venv2/
+.venv2
 
 back/.venv/
 back/.env
 front/.env
-
+back/.venv2/
 # Editor and IDE files
 .vscode/
 .idea/

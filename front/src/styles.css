@@ -246,3 +246,17 @@ p { color: var(--muted); line-height: 1.6; margin-bottom: 0; }
 .table-output tbody tr:nth-child(even) {
   background: #f8fafc;
 }
+/* Keep wide result tables readable without squeezing words into narrow columns. */
+.main-area, .page-content, .result-panel, .markdown-output { min-width: 0; }
+.markdown-output { overflow-wrap: normal; word-break: normal; }
+.markdown-table-scroll { max-width: 100%; overflow-x: auto; margin: 1em 0; }
+.markdown-output .markdown-table-scroll table {
+ display: table; width: max-content; min-width: 100%; table-layout: auto;
+ overflow: visible; margin: 0;
+}
+.markdown-output .markdown-table-scroll th,
+.markdown-output .markdown-table-scroll td {
+ white-space: nowrap; word-break: normal; overflow-wrap: normal; vertical-align: top;
+}
+.markdown-output p, .markdown-output li { overflow-wrap: break-word; }
+.markdown-output pre { white-space: pre; overflow-x: auto; }

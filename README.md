@@ -49,14 +49,6 @@ http://127.0.0.1:8000/docs
 
 ### Setting the Front-end
 
-First of all, It is recommended to create a virtual environment.
-
-```
-python -m venv venv2
-```
-
-After setting up the virtual environment, you must install the packages using:
-
 ```
 npm install dotenv cors multer axios react-markdown remark-gfm 
 ``` 
@@ -68,21 +60,7 @@ To run the front-end application, enter the "src" folder
 ```
 cd src
 ```
-
-This command leverages the concurrently package to execute both npm run server and npm run dev in parallel.
-```
-Npm run start
-```
-
-If you want to run it in different terminals, you can:
-
-This executes node server.js, starting only the Node.js Express backend service.
-
-```
-Npm run server
-```
-
-This starts the front-end development server
+To start the frontend, use the command:
 
 ```
 Npm run dev
