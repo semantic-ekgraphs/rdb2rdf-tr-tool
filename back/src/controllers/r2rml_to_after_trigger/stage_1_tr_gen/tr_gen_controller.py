@@ -7,7 +7,6 @@ from .tr_gen_agentic import transformation_rules_team_task_1
 from .tr_gen_agentic import transformation_rules_team_task_2, transformation_rules_team_task_3
 from src.constants import TEXTS
 
-
 date_now    = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 console     = lambda x: console_log("RDB2RDF CONTROLLER", x)
 parent_path = Path(__file__).parent / "../../../../"
