@@ -47,41 +47,74 @@ async def extract_metadata(file1:str,file2:str) -> str:
       'rdb_schema':    schema_sql_content,
    }
 
-   answer = transformation_rules_team_task_1.kickoff(inputs)
+   # answer = transformation_rules_team_task_1.kickoff(inputs)
+   answer = transformation_rules_team_task_1.kickoff_async(inputs)
    
    return answer if answer else {'message': 'Fail!!'}
             
 
 
+async def parsing_r2rml(file1:str, file2:str) -> str:
+   print(console('parsing_r2rml()'))
+
+   # Front-end Add 'file1:str,file2:str' in parameters in the function
+   r2rml_file      = get_path_of_file_from_temp(file2)
+   rdb_schema_file = get_path_of_file_from_temp(file1)
+
+   r2rml_content      = read_txt_file(r2rml_file)
+   schema_sql_content = read_txt_file(rdb_schema_file)
+
+   inputs = {
+      'r2rml_mapping': r2rml_content, 
+      'rdb_schema':    schema_sql_content,
+   }
+
+   answer = await transformation_rules_team_task_1.kickoff_async(inputs)
+   return answer if answer else {'message': 'Fail!!'}
+
 ### ==========================================
 ### TASK 2 | STAGE 1
 # Pelo que entendi, 1.1 e 1.2 são complementares.
 ### ==========================================
-async def analyzes_entity_preservation(data):
+async def analyzes_entity_preservation():
    print(console('analyzes_entity_preservation_of_R2RML_mappings()'))
    
    extracted_metadata_file    = get_path_of_generated_file("stage1/extracted_metadata.md")
-   
    extracted_metadata_content = read_txt_file(extracted_metadata_file)
    
    inputs = {
       'extracted_metadata': extracted_metadata_content,
    }
-   teste = {
-      'inputs': {
-         'extracted_metadata': extracted_metadata_content,
-      },
-      'humanInputWebhookUrl': 'https://example.com'
-   }
+   # teste = {
+   #    'inputs': {
+   #       'extracted_metadata': extracted_metadata_content,
+   #    },
+   #    'humanInputWebhookUrl': 'https://example.com'
+   # }
 
-   answer = transformation_rules_team_task_2.kickoff(inputs=teste)
+   answer = "transformation_rules_team_task_2.kickoff(inputs)"
+   return answer if answer else {'message': 'Fail!!'}
+
+
+
+async def analyzes_entity_preserving():
+   print(console('analyzes_entity_preserving()'))
    
-   if answer is not None:
-      return answer
-   else:
-      return {'message': 'Fail!!'}
+   extracted_metadata_file    = get_path_of_generated_file("stage1/extracted_metadata.md")
+   extracted_metadata_content = read_txt_file(extracted_metadata_file)
+   
+   inputs = {
+      'extracted_metadata': extracted_metadata_content,
+   }
+   # teste = {
+   #    'inputs': {
+   #       'extracted_metadata': extracted_metadata_content,
+   #    },
+   #    'humanInputWebhookUrl': 'https://example.com'
+   # }
 
-
+   answer = await transformation_rules_team_task_2.kickoff_async(inputs)
+   return answer if answer else {'message': 'Fail!!'}
   
 ### ==========================================
 ### TASK 3 | STAGE 1
@@ -103,12 +136,8 @@ async def generates_transformation_rules():
       'entity_preservation_analysis': entity_preservation_analysis_content
    }
 
-   answer = transformation_rules_team_task_3.kickoff(inputs)
-   
-   if answer is not None:
-      return answer
-   else:
-      return {'message': 'Fail!!'}
+   answer = await transformation_rules_team_task_3.kickoff_async(inputs)
+   return answer if answer else {'message': 'Fail!!'}
 
    
 

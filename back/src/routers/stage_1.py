@@ -12,10 +12,21 @@ router = APIRouter(prefix='/r2rml-to-tr', tags=[TAG_R2RML_TO_TR])
 async def extract_metadata():  
    return await tr_gen_controller.extract_metadata("a_r2rml.ttl", "a_schema.sql")
 
-@router.get("/entitiy-preservation-analysis/", 
+
+@router.get("/parsing/", 
+            description="Route to parsing R2RML with RDB Schema.")
+async def parsing_r2rml():  
+    return await tr_gen_controller.parsing_r2rml("a_r2rml.ttl", "a_schema.sql")
+
+
+
+
+@router.get("/entitiy-preserving/", 
             description="Route to analyzes entity-preservation from extracted metadata.")
-async def analyzes_entity_preservation():  
-   return await tr_gen_controller.analyzes_entity_preservation()
+async def entity_preserving():  
+   return await tr_gen_controller.analyzes_entity_preserving()
+
+
 
 @router.get("/tr-gen/", 
             description="Route to convert R2RML mapping to transformation r ules.")
@@ -24,7 +35,6 @@ async def generates_transformation_rules():
 
 
 class TaskInput(BaseModel):
-    
     task1Result: dict | None = None
     task2Result: dict | None = None
 

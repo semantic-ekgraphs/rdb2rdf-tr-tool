@@ -87,23 +87,22 @@ task_metadata_extraction_and_normalization = Task(
    "- Always include the rdf:type for rdf_predicate column if a rr:subjectMap has rr:class property;\n"
    "- Do not parse commented-out R2RML mappings. Comments in R2RML start with #;\n"
    "- Never invent CONSTRAINT names;\n"
-   "- Remove any invented CONSTRAINT name.\n\n"
-   "- Generate the full URIs for predicates, always including the respective namespace. "
-   "  In other words, do not use a prefix —as in 'ex:Person'— but rather use <https://schema.org/Person>."
+   "- Remove any invented CONSTRAINT name.\n"
+   "- Generate the full URIs for predicates, always including the respective namespace.\n"
+   "  In other words, do not use a prefix —as in 'schema:Person'— but rather use <https://schema.org/Person>."
    "Inputs: \n"
    "<R2RML mappings>{r2rml_mapping}</R2RML mappings>\n\n"
    "<Relational Schema>{rdb_schema}</Relational Schema>\n"
    ),
    expected_output=(
-      "R2RML metadata report organized in the following columns:"
+   "R2RML metadata report with the title 'R2RML Parsing and Normalization', organized with the following columns, and only these columns:"
       f"{get_prompt_of_columns(TriplesMapParsing)}"
-      "Concatenate the CONSTRAINT names, separated by ' | '."
    ),
    output_file=f"{TEXTS.GENERATED_DATA_FOLDER}/stage1/extracted_metadata_{date_now}.md",
    agent=transformation_rule_generation_agent
 )
 
-
+# "R2RML metadata report organized in the following columns:"
 
 
 
@@ -125,7 +124,7 @@ f"{get_prompt_of_a_pydantic_model(EntityPreservationRow)}\n\n"
 "<Extracted Metadada>{extracted_metadata}</Extracted Metadada>\n"
 ),
    expected_output=(
-      "Entity-preservation report with the title 'Entity-Preservation Analisys', besides the following columns:"
+      "Entity-preservation report with the title 'Entity-Preservation Analisys', besides the following columns, and only these columns:"
       f"{get_prompt_of_columns(EntityPreservationRow)}"
       ""
    ),
@@ -146,9 +145,9 @@ f"{get_prompt_of_a_pydantic_model(EntityPreservationRow)}\n\n"
 "<Extracted Metadada>{extracted_metadata}</Extracted Metadada>\n"
 ),
    expected_output=(
-      "Entity-preservation report with the title 'Entity-Preservation Analisys', besides the following columns:"
+      "Entity-preservation report with the title 'Entity-Preservation Analisys', besides the following columns, and only these columns:"
       f"{get_prompt_of_columns(EntityPreservationRow)}"
-      ""
+      "*(Repeat for all relation of triples map)* "
    ),
    output_file=f"{TEXTS.GENERATED_DATA_FOLDER}/stage1/entity_preservation_analysis_{date_now}.md",
    agent=transformation_rule_generation_agent,
@@ -178,7 +177,7 @@ task_transformation_rule_generation = Task(
    ),
    expected_output=(
       "A structured report in Markdown format (.md) containing the compiled Transformation Rules (TRs) with the title 'Transformation Rules'. "
-      "covering the following columns:"
+      "covering the following columns, and only these columns:"
       f"{get_prompt_of_columns(TransformationRuleRow)} "
       "*(Repeat for all generated rules)* "
    ),
@@ -236,8 +235,8 @@ task_transformation_rule_validation = Task(
    "against the original input data (validated metadata and R2RML mappings).\n\n"
    "Input Data Context:\n"
    "- Compiled Transformation Rules (Output of Task 1)\n"
-   "- Validated metadata\n"
-   "- Original R2RML mappings\n\n"
+   "- Validated metadata: {validated_metadata}\n"
+   "- Original R2RML mappings: {r2rml_mapping}\n\n"
    "Your verification MUST independently check for semantic consistency across all generated TRs, verifying:\n"
    "1. Correct identification of pivot relations.\n"
    "2. Accuracy of relational paths and foreign-key join traversals.\n"

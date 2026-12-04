@@ -1,0 +1,12 @@
+# Transformation Rules
+
+| triples_map_id | rule_id | rule_type | pivot_relation | uri_constructor | formula |
+|---|---|---|---|---|---|
+| `<http://example.com#ManufacturerMapping>` | `tr-manufacturers-1` | CTR | `manufacturers` | `URI_manufacturers(r,s) ≡ hasURI("http://example.com⟨h⟩", ⟨r.id⟩, s)` | `<https://schema.org/Organization>(s) ← manufacturers(r), URI_manufacturers(r,s)` |
+| `<http://example.com#ManufacturerMapping>` | `tr-manufacturers-2` | Local-DTR | `manufacturers` | `URI_manufacturers(r,s) ≡ hasURI("http://example.com⟨h⟩", ⟨r.id⟩, s)` | `<https://schema.org/name>(s,v) ← manufacturers(r), URI_manufacturers(r,s), nonNull(r.name), RDFLiteral(r.name, "name", manufacturers, v)` where `v` is an `xsd:string` literal |
+| `<http://example.com#ManufacturerMapping>` | `tr-manufacturers-3` | OTR (reification) | `manufacturers` | `URI_manufacturers(r,s) ≡ hasURI("http://example.com⟨h⟩", ⟨r.id⟩, s)` | `<https://schema.org/url>(s,o) ← manufacturers(r), URI_manufacturers(r,s), nonNull(r.homepage), RDFIRI(r.homepage,o)` |
+| `<http://example.com#ProductMapping>` | `tr-products-1` | CTR | `products` | `URI_products(r,s) ≡ hasURI("http://example.com⟨h⟩", ⟨r.product_id⟩, s)` | `<https://schema.org/Product>(s) ← products(r), URI_products(r,s)` |
+| `<http://example.com#ProductMapping>` | `tr-products-2` | Local-DTR | `products` | `URI_products(r,s) ≡ hasURI("http://example.com⟨h⟩", ⟨r.product_id⟩, s)` | `<https://schema.org/name>(s,v) ← products(r), URI_products(r,s), nonNull(r.title), RDFLiteral(r.title, "title", products, v)` where `v` is a string literal |
+| `<http://example.com#ProductMapping>` | `tr-products-3` | Local-DTR | `products` | `URI_products(r,s) ≡ hasURI("http://example.com⟨h⟩", ⟨r.product_id⟩, s)` | `<https://schema.org/sku>(s,v) ← products(r), URI_products(r,s), nonNull(r.sku), RDFLiteral(r.sku, "sku", products, v)` where `v` is a string literal |
+| `<http://example.com#ProductMapping>` | `tr-products-4` | Local-DTR | `products` | `URI_products(r,s) ≡ hasURI("http://example.com⟨h⟩", ⟨r.product_id⟩, s)` | `<https://schema.org/price>(s,v) ← products(r), URI_products(r,s), nonNull(r.price), RDFLiteral(r.price, "price", products, v)` where `v` is an `xsd:decimal` literal |
+| `<http://example.com#ProductMapping>` | `tr-products-5` | OTR (regular) | `products` | `URI_products(r,s) ≡ hasURI("http://example.com⟨h⟩", ⟨r.product_id⟩, s)` | `<https://schema.org/brand>(s,o) ← products(r), URI_products(r,s), manufacturers(t), URI_manufacturers(t,o), [products(brand_id) → manufacturers(id)](r,t)` |

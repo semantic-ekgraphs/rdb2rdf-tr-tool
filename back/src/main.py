@@ -1,7 +1,8 @@
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from src.routers import stage_1, stage_2, stage_3, hitl_routes
+from src.routers import stage_1, stage_2, stage_3
+# , hitl_routes
 from src.constants import TAG_INDEX
 
 
@@ -12,7 +13,7 @@ def route_index():
 app.include_router(stage_1.router)
 app.include_router(stage_2.router)
 app.include_router(stage_3.router)
-app.include_router(hitl_routes.router)
+# app.include_router(hitl_routes.router)
 
 
 origins = [
