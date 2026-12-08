@@ -105,11 +105,13 @@ class ReviewEngine:
             raise ReviewError(409, "Task has not been executed yet.")
         return {"session_id": data['session_id'], "task_id": task, **state}
 
-    def operate(self, session, task, action, version=None, feedback=""):
+    def operate(self, session, task, action, version=None, feedback="", row_scope=None):
         if task not in self.handlers or action not in ('run', 'rerun', 'revise', 'approve'):
             raise ReviewError(422, "Invalid task or action.")
         if action in ('revise', 'approve') and task not in self.review_tasks:
             raise ReviewError(422, "This task does not support human review.")
+        if row_scope and action != "revise":
+            raise ReviewError(422, "Row selection is supported only for revision.")
         data, token = self.store.claim(session)
         try:
             current = data['tasks'].get(task)
@@ -124,18 +126,31 @@ class ReviewEngine:
             elif current:
                 raise ReviewError(409, "Task already executed. Use review or rerun.")
             if action == 'approve':
+                if current['result'].get('requires_revalidation'):
+                    raise ReviewError(409, 'An intermediate output changed. Submit a full-task revision to revalidate before approval.')
                 current['status'] = 'approved'
             else:
                 if action == 'revise' and not feedback.strip():
                     raise ReviewError(422, "Enter revision instructions.")
-                result = self.handlers[task](data, feedback.strip(), current['result'] if current and action == 'revise' else None)
+                previous_result = current['result'] if current and action == 'revise' else None
+                if row_scope:
+                    from .row_review import select_row, merge_row
+                    import copy
+                    text, _, header = select_row(previous_result, row_scope)
+                    previous_result = copy.deepcopy(previous_result)
+                    previous_result.pop('reviewed_artifact', None)
+                    previous_result['output'] = text
+                    previous_result['_row_scope'] = {**row_scope, 'header': header}
+                result = self.handlers[task](data, feedback.strip(), previous_result)
+                if row_scope:
+                    result = merge_row(current['result'], row_scope, result)
                 if not result or not result.get('output'):
                     raise ReviewError(502, "The agent returned an empty output.")
                 data['tasks'][task] = {
                     'result': result, 'version': (current['version'] if current else 0) + 1,
                     'status': 'awaiting_review' if task in self.review_tasks else 'completed',
                     'history': [*(current.get('history', []) if current else []),
-                                *([{'feedback': feedback, 'previous_result': current['result']}] if current else [])]}
+                                *([{'feedback': feedback, 'row_scope': row_scope, 'previous_result': current['result']}] if current else [])]}
                 for later in self.order[index + 1:]:
                     data['tasks'].pop(later, None)
             self.store.commit(session, token, data)

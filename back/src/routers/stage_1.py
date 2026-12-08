@@ -61,7 +61,8 @@ async def metadata_extraction(file1: UploadFile = File(...), file2: UploadFile =
 async def review(task_id: str, data: ReviewRequest):
     if task_id not in ('task2', 'task3'):
         raise HTTPException(422, 'This task does not support human review in this stage.')
-    return await operation(data.session_id, task_id, data.action, data.version, data.feedback)
+    return await operation(data.session_id, task_id, data.action, data.version, data.feedback,
+                           data.row_scope.model_dump() if data.row_scope else None)
 
 
 @router.get('/hitl/')

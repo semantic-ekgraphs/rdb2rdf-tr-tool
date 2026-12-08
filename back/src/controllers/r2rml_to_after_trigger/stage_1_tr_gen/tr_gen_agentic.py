@@ -4,10 +4,17 @@ from src.llms import gpt_6_luna_openai, local_GEMMA
 from models.stage1 import MetadataParsing
 from src.utils import get_prompt_of_a_pydantic_model, get_prompt_of_columns
 from src.constants import TEXTS
+from pathlib import Path
 date_now = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 # Estou seguindo o documento do artigo: 
 # https://docs.google.com/document/d/1FU7M8qcHQhQvPcYbidvnTS28UfEBj5H_lqayQ_pAc-s/edit?tab=t.0
 
+# ==========================================
+# SKILLS CONFIGURATION | STAGE 1
+# ==========================================
+SKILLS_DIR = Path(__file__).resolve().parent / "skills"
+
+stage_1_skills = [str(SKILLS_DIR)]
 
 ### ==========================================
 ### AGENTS | STAGE 1
@@ -20,7 +27,8 @@ transformation_rule_generation_agent = Agent(
    goal=(
       "The objective of this stage is to transform an R2RML specification into a set of "
       "formally defined Transformation Rules (TRs) that conform to the conceptual framework."
-      f"{instruction_consult_knowledge_source(('rdb2rdf views, formal especification of entity preserving, and transformation rules patterns'))}"
+      "Use the 'rdb2rdf-transformation-rules' skill whenever you need to consult the formal "
+      "domain reference documents."
    ),
    backstory=(
       "You are a world-class authority on semantic data integration frameworks and the creator of "
@@ -37,7 +45,8 @@ transformation_rule_generation_agent = Agent(
       "of the relational views, identifying precise pivot relations, determining object-preservation "
       "compliance, and isolating structural relational paths as the final term of rule bodies."
    ),
-   knowledge_sources=[knowledge_stage_1],
+   #knowledge_sources=[knowledge_stage_1],
+   skills=stage_1_skills,
    verbose=True,
    memory=False,
    llm=gpt_6_luna_openai,
